@@ -1,0 +1,26 @@
+.godot/
+/build/*
+!/build/.gdignore
+image-prompts/
+tools/temp/
+tools/.uv-cache/
+tools/user/
+tools/*-tmp/
+tools/*-user/
+tools/skills/
+__pycache__/
+*.tmp
+*.log
+*.blend[0-9]*
+
+# Local notes, credentials and private reference sheets
+HANDOFF.md
+tools/*-handoff.md
+.env
+.env.*
+export_credentials.cfg
+/assets/art/reference.png
+/assets/art/reference.png.import
+/assets/art/donut.png
+/assets/art/donut.png.import
+/tools/donut/turnaround.png
