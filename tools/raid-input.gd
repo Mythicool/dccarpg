@@ -9,7 +9,7 @@ func run():
 	scratch.store_buffer(bytes)
 	scratch.close()
 	g=game()
-	g.SAVE=path.path_join("first_floor_v9.json")
+	g.SAVE=path.path_join("first_floor_v11.json")
 	g.panel("start")
 	key(KEY_R)
 	check("R imports v7",g.previous()==old and g.paused=="guards" and g.stage==9 and g.level==10)

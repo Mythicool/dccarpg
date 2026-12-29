@@ -10,10 +10,22 @@ set "LOCALAPPDATA=%~dp0tools\user\local"
 if not exist "%LOCALAPPDATA%" mkdir "%LOCALAPPDATA%"
 set "XDG_CACHE_HOME=%TEMP%"
 set "__GL_SHADER_DISK_CACHE=0"
+if /i "%~1"=="v11" goto release11
+if /i "%~1"=="v10" goto release10
 if /i "%~1"=="v9" goto release9
 if /i "%~1"=="v8" goto release8
 if /i "%~1"=="v7" goto release7
 if not "%~1"=="" goto previous
+:release11
+if exist "build\DungeonCrawlerCarl-v11.exe" (
+    start "" "build\DungeonCrawlerCarl-v11.exe"
+    exit /b 0
+)
+:release10
+if exist "build\DungeonCrawlerCarl-v10.exe" (
+    start "" "build\DungeonCrawlerCarl-v10.exe"
+    exit /b 0
+)
 :release9
 if exist "build\DungeonCrawlerCarl-v9.exe" (
     start "" "build\DungeonCrawlerCarl-v9.exe"

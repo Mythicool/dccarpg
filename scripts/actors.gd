@@ -26,6 +26,7 @@ const SIDES = [-1.0, 1.0]
 
 static var models := {}
 static var shader: Shader
+static var _donut_asset: Resource
 var kind: String
 var material: ShaderMaterial
 var rig := {}
@@ -83,7 +84,7 @@ void fragment(){
 				_refined = load("res://assets/carl.res").get_meta(&"joints")
 			_carl()
 		elif kind == "donut" or kind == "donut_early":
-			_donut()
+			_donut_model()
 		elif kind == "mongo":
 			_mongo()
 		elif kind == "rat":
@@ -117,6 +118,8 @@ void fragment(){
 	hip_height *= size
 	set_sleeve(false)
 	set_pass(false)
+	if kind == "donut" and rig.has("pelt"):
+		rig.pelt.visible = false
 	set_pads(false)
 	pose(0, 0, 0, 0, 0, 0)
 
@@ -1249,6 +1252,18 @@ func _raptor_pose(t: float, speed: float, running: float, inhale: float, ready: 
 func _cat_anchor(side: float, fore: bool) -> Vector3:
 	return Vector3(.122*side,-.048,.227 if fore else -.233)
 
+func _donut_model() -> void:
+	# Both outfits share an articulated rig and the unmodified joint meshes.
+	# Keep the original builder available for studio capture and fresh builds.
+	if _donut_asset == null:
+		if not ResourceLoader.exists("res://assets/donut.res"):
+			_donut()
+			return
+		_donut_asset = load("res://assets/donut.res")
+	_refined = _donut_asset.get_meta(&"joints" if kind == "donut_early" else &"royal")
+	for part in _donut_asset.get_meta(&"rig"):
+		_joint(part[0], part[1], part[2])
+
 func _donut() -> void:
 	_soft_edges = true
 	# Persian companion from the supplied character sheet. Warm tortoiseshell
@@ -1580,7 +1595,7 @@ func _cat_pose(t: float, speed: float, running: float, inhale: float, ready: flo
 	head.rotation = Vector3(-.167-.03*inhale-.151*ready+.152*ext,-.091*running+.178*scan,.079*sin(t*1.79+phase)-.071*ready)
 	_blink(t,ready)
 	rig.charm.rotation = Vector3(-.16-.25*speed-.14*inhale,0,.388*running+.109*sin(4.9*t+phase))
-	if kind == "donut_early" and rig.crupper.visible:
+	if rig.has("crupper") and rig.crupper.visible:
 		rig.flapL.rotation = Vector3(.124*running,-.041,-.08*speed)
 		rig.flapR.rotation = Vector3(-.124*running,.041,.08*speed)
 	for s: float in SIDES:
@@ -1644,7 +1659,7 @@ func donut_leap(progress: float, peak: float) -> void:
 		var suffix := "L" if s<0 else "R"
 		var ear: Node3D = rig["ear"+suffix]
 		ear.rotation += Vector3(-.58*flight-.26*land,.19*s*flight,-.27*s*flight)
-		if kind=="donut_early" and rig.crupper.visible:
+		if rig.has("crupper") and rig.crupper.visible:
 			rig["flap"+suffix].rotation += Vector3(.37*spring-.21*dive,0,s*(.19*flight+.11*land))
 		for j in 2:
 			var fore := j==1

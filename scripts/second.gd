@@ -13,7 +13,9 @@ const TASKS=["Inspect the dead Brindle Grub","Cut off the feeding grubs","Destro
 const NAMES=["Floor Two","The Scavengers","The White Passage","Psionic Quarter","Orange Corridor","Storm Shelter",
 	"Dice Players","North Gallery","Outer Ring","South Gallery","Supply Passage","Filling Room",
 	"Broken Doors","The Still","East Passage","Tutorial Guild","Spillway","Train Yard",
-	"Kobold Boundary","The Threshold","Big Shot Chicken"]
+	"Kobold Boundary","The Threshold","Big Shot Chicken",
+	"The Main Hall","The Grub Run","Pupa Mounds","The Stairwell",
+	"Kobold Quarter","Industrial Kitchen","Production Trailer"]
 const SPOTS={TRACE:Vector2(710,92),ROAD:Vector2(745,93),APPROACH:Vector2(761,93),FIND:Vector2(798,93),
 	POST:Vector2(807.5,86.9),LOOT:Vector2(814.75,93.84),BOOK:Vector2(807.5,86.9),
 	ARRIVAL:Vector2(804.9,93.6),SCREEN:Vector2(810,85.45),RULES:Vector2(810,85.45),END:Vector2(799,93)}

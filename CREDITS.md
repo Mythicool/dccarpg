@@ -74,6 +74,10 @@ The sources are unofficial summaries. No manuscript, recorded dialogue, new web 
 
 Models and effects for this build are in `pool.gd`, `tide.gd`, `convoy.gd`, `barrier.gd`, `backdraft.gd`, `rescue_chair.gd`, `diner.gd` and `boundary.gd`. The earlier alchemy-table recovery is in `pedal.gd`. No external assets were added.
 
+## Princess Donut model
+
+The player supplied the design sheets in [tools/donut/turnaround.png](tools/donut/turnaround.png) and [assets/art/donut.png](assets/art/donut.png). The existing [actor](scripts/actors.gd) provided the proportions, joint hierarchy and motion samples. The editable [Blender model](models/Donut.blend), procedural coat, eyewear, jewellery, scale armour and [Godot meshes](assets/donut.res) were built in this project. The campaign keeps the silver butterfly and equipment progression. The royal outfit follows the supplied turnaround. No third-party model, texture, audio or font was downloaded for this work. Rights to the reference artwork and character remain with their respective owners.
+
 ## Campaign Carl model
 
 The editable model in `models/Carl.blend` and the joint meshes in `assets/carl.res` were made in headless Blender from the supplied `assets/art/reference.png` and the existing campaign geometry in `scripts/actors.gd`. The campaign keeps the torn sleeve, Grull's iron gauntlet and the removable knee armour. Colour, surface grain and stitching were made in this project. No third-party model or texture downloads were used.
@@ -84,6 +88,20 @@ Ability icons are rendered with an in-game tint under [CC BY 3.0](https://creati
 - Lorc at Game-icons.net — [Punch blast](https://game-icons.net/1x1/lorc/punch-blast.html), [Quake stomp](https://game-icons.net/1x1/lorc/quake-stomp.html), [Sprint](https://game-icons.net/1x1/lorc/sprint.html), [Knapsack](https://game-icons.net/1x1/lorc/knapsack.html).
 - Delapouite at Game-icons.net — [Dynamite](https://game-icons.net/1x1/delapouite/dynamite.html), [Health potion](https://game-icons.net/1x1/delapouite/health-potion.html).
 - [Cinzel](https://github.com/google/fonts/tree/main/ofl/cinzel) by Natanael Gama and [Barlow Condensed](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) by Jeremy Tribby. SIL Open Font License 1.1, included in `assets/fonts`.
+
+## The Bomb Chicken • Chapter 40
+
+- The [chapter recap](https://spoilerfreecarl.com/book-1/chapter-40/) and [chapter index](https://www.dccfansite.com/book/1/ch/40/) inform the door test, chase, distraction, boiler breach, loss of the chopper, descent rule and call to Brandon. The two achievement names are unspecified here. The dungeon removes the pursuer without awarding a kill or XP.
+- The [launcher](https://www.dccfansite.com/entry/moab/), [payload index](https://www.dccfansite.com/entry/bomb-babies/) and [Cow-Tailed Brindle Grub](https://www.dccfansite.com/entry/cow-tailed-grub/) inform who handles the releases, the separate last bomb and the returning grub form. The trailer, rig, nests and stairwell are original procedural geometry. The trailer design incorporated an Agy design review. No third-party model or audio files were added.
+- [Puddle Jumper](https://www.dccfansite.com/entry/puddle-jumper/) informs the sightline, 20 mana, ten-second delay and five-hour recharge. The recap places this landing 500 feet away. It is a destination for this scene, not a general range cap.
+- These are unofficial reference guides. The two-hour workshop interval, one jug debited for the assembly, 90-second test, 75-second travel cut, hall dimensions, steering lanes, encounter timings and damage are gameplay choices. The shortcut supplies a representative post-rescue inventory. Both scratch tickets remain unused.
+
+## Goodbye, Meadow Lark • Chapter 41
+
+- The [chapter recap](https://spoilerfreecarl.com/book-1/chapter-41/) and [chapter index](https://www.dccfansite.com/book/1/ch/41/) place the hour of incomplete clearing, the 36 residents, Mrs. McGibbons, the mounted patrols, the glimpse of a menu, grooming, and the interview reassignment before the new broadcast. [Mukta](https://www.dccfansite.com/entry/admin-mukta/) and [Mexx-55](https://www.dccfansite.com/entry/mexx-55/) appear through text and a production feed. The chapter ends in the rental trailer.
+- [Mana Toast](https://www.dccfansite.com/entry/mana-toast/) accounts for two stored servings. [Grease Monkey!](https://www.dccfansite.com/entry/ach-grease-monkey/) awards Carl another [Silver Mechanic’s Box](https://www.dccfansite.com/entry/box-silver-mechanic/), this time containing the [Gorgon Marital Aid](https://www.dccfansite.com/entry/gorgon-marital-aid/). [You call that a trap?](https://www.dccfansite.com/entry/ach-call-that-a-trap/) yields [Gold Sapper’s Boxes](https://www.dccfansite.com/entry/box-gold-sapper/). Carl keeps the table and ten [Proximity Triggers](https://www.dccfansite.com/entry/proximity-trigger/). Donut stores the Spike and Alarm Modules.
+- These are unofficial guides. All scene text is original. The two equal burn intervals, six carts of six, paired descent animation, route geometry, two patrols, health, timings and one kill per defeated rider or mount are gameplay choices. No numerical canine bonus or new XP value is assumed. The H shortcut supplies a representative post-jump kit.
+- The carts and residents, mounted variant of the existing dingo, industrial kitchen, toaster, reward cases, and production trailer use original procedural geometry. Separate Agy sessions informed the wagon proportions and spokes, lance pennant and toaster detail. Existing user-supplied party resources and sound effects carry over. No external images, models or audio were added for this chapter.
 
 ## Sound
 

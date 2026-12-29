@@ -1,5 +1,6 @@
 extends SceneTree
 # Only drive player actions. No teleports, changes to combat stats or forced spawns.
+const FarewellDriver=preload("res://tools/farewell-driver.gd")
 var g
 var failures:=0
 
@@ -49,7 +50,7 @@ func simulate(style:String,lane:int,bike:bool,number:int):
 		g._input(event)
 		g.auto_test=true
 		if g.stage!=7 or g.level!=8 or g.kills!=0: failures+=1
-	for t in 15000:
+	for t in 18000:
 		var state=str(g.stage)+"/"+str(g.district.section)
 		if state!=phase:
 			print(style," phase ",state," time ",snapped(g.time,.1)," hp ",g.hp," p ",g.p," kills ",g.kills)
@@ -180,10 +181,32 @@ func simulate(style:String,lane:int,bike:bool,number:int):
 					var a=market.raid
 					if a.flight.active:
 						var f=a.flight
+						if f.escape.active:
+							var e=f.escape
+							if e.next.active:
+								if g.paused=="cold_open":
+									reached=FarewellDriver.complete(g)
+									print("    Chapter 41   ",style,"   HP ",g.hp,"  clocks ",g.remaining," / ",a.jump_cd," / ",f.cooldown,"  loot ",e.next.loot,"  tickets ",f.inventory.tickets)
+									break
+								FarewellDriver.drive(g,t,style=="camp",5 if style=="camp" else 8)
+								if t%15==0: await process_frame
+								continue
+							if g.paused=="stairs_clear":
+								reached=g.level==11 and e.state==e.END and e.achievement_count==2 and f.inventory.tickets==2 and a.gold==50 and a.material_count==1 and g.retry_data.second.road.raid.flight.escape.state==e.END
+								print("    Chapter 40   ",style,"   jugs ",a.full,"  HP ",g.hp,"  clocks ",g.remaining," / ",f.cooldown," contact ",e.hits)
+								if not reached: break
+								reached=false
+								g.menu_action(0)
+								if not e.next.active: break
+								continue
+							preload("res://tools/escape-driver.gd").drive(g,t,style=="camp")
+							if t%15==0: await process_frame
+							continue
 						if g.paused=="workshop":
 							reached=g.level==11 and f.step==f.END and f.inventory.tickets==2 and a.gold==50 and a.material_count==1 and g.retry_data.second.road.raid.flight.step==f.END
 							print("    Chapter 39   ",style,"   jugs ",a.full,"  HP ",g.hp,"  clocks ",g.remaining," / ",f.cooldown)
-							break
+							if not reached: break
+							reached=false
 						preload("res://tools/flight-driver.gd").drive(g,t,style=="camp")
 						if t%15==0: await process_frame
 						continue

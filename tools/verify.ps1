@@ -34,6 +34,16 @@ Invoke-GameCheck 'raid-input' @('--headless','--script','res://tools/raid-input.
 Invoke-GameCheck 'flight-input' @('--headless','--script','res://tools/flight-input.gd','--','--fresh')
 Invoke-GameCheck 'flight-paths' @('--headless','--script','res://tools/flight-paths.gd','--','--fresh')
 Invoke-GameCheck 'flight-test' @('--headless','--script','res://tools/flight-test.gd','--','--fresh')
+Invoke-GameCheck 'tow-check' @('--headless','--script','res://tools/tow-check.gd','--','--fresh')
+Invoke-GameCheck 'gravity-check' @('--headless','--script','res://tools/gravity-check.gd','--','--fresh')
+Invoke-GameCheck 'sink-check' @('--headless','--script','res://tools/sink-check.gd','--','--fresh')
+Invoke-GameCheck 'escape-test' @('--headless','--script','res://tools/escape-test.gd','--','--fresh')
+Invoke-GameCheck 'v11-migrate' @('--headless','--script','res://tools/v11-migrate.gd','--','--fresh')
+Invoke-GameCheck 'galley-check' @('--headless','--script','res://tools/galley-check.gd','--','--fresh')
+Invoke-GameCheck 'outrider-check' @('--headless','--script','res://tools/outrider-check.gd','--','--fresh')
+Invoke-GameCheck 'column-check' @('--headless','--script','res://tools/column-check.gd','--','--fresh')
+Invoke-GameCheck 'farewell-test' @('--headless','--script','res://tools/farewell-test.gd','--','--fresh')
+Invoke-GameCheck 'farewell-mouse' @('--headless','--script','res://tools/farewell-mouse.gd','--','--fresh')
 if ($Preview) {
     Invoke-GameCheck 'front-test' @('--resolution','1440x810','--script','res://tools/front-test.gd','--','--fresh')
     Invoke-GameCheck 'screenshots' @('--resolution','1440x810','--script','res://tools/preview.gd','--','--fresh')
@@ -44,6 +54,8 @@ if ($Preview) {
     Invoke-GameCheck 'revup-preview' @('--resolution','1440x810','--script','res://tools/revup-test.gd','--','--fresh')
     Invoke-GameCheck 'piper-preview' @('--resolution','1440x810','--script','res://tools/piper-test.gd','--','--fresh')
     Invoke-GameCheck 'flight-preview' @('--resolution','1440x810','--script','res://tools/flight-test.gd','--','--fresh')
+    Invoke-GameCheck 'escape-preview' @('--resolution','1440x810','--script','res://tools/escape-test.gd','--','--fresh')
+    Invoke-GameCheck 'farewell-preview' @('--resolution','1440x810','--script','res://tools/farewell-test.gd','--','--fresh')
 }
 if ($ResumeAt) { throw "Unknown or disabled test: $ResumeAt" }
 if ($Export) {
@@ -53,8 +65,8 @@ if ($Export) {
         $installed = "$HOME\AppData\Roaming\Godot\export_templates\4.7.2.stable"
         Copy-Item -LiteralPath "$installed\windows_release_x86_64.exe","$installed\version.txt" -Destination $target
     }
-    Invoke-GameCheck 'export' @('--headless','--export-release','Windows Desktop','build/DungeonCrawlerCarl-v9.exe')
-    $release = Resolve-Path -LiteralPath 'build\DungeonCrawlerCarl-v9.exe'
+    Invoke-GameCheck 'export' @('--headless','--export-release','Windows Desktop','build/DungeonCrawlerCarl-v11.exe')
+    $release = Resolve-Path -LiteralPath 'build\DungeonCrawlerCarl-v11.exe'
     $check = Start-Process -FilePath $release.Path -WindowStyle Hidden -Wait -PassThru -ArgumentList '--headless --log-file release-test.log --quit-after 90 -- --fresh' -WorkingDirectory "$PWD\build"
     if ($check.ExitCode -ne 0 -or (Select-String -LiteralPath build/release-test.log -Pattern 'SCRIPT ERROR|^ERROR:|Parse Error' -Quiet)) { throw 'Release smoke check failed.' }
     # Test the embedded scripts with a real save. The portable release uses its own folder.
@@ -62,11 +74,11 @@ if ($Export) {
     $probeExe = Join-Path $probe.FullName 'restore.exe'
     try {
         Copy-Item -LiteralPath $release.Path -Destination $probeExe
-        Copy-Item -LiteralPath "$env:TEMP\flight-test-checks.json" -Destination (Join-Path $probe.FullName 'first_floor_v9.json')
+        Copy-Item -LiteralPath "$env:TEMP\farewell-test-checks.json" -Destination (Join-Path $probe.FullName 'first_floor_v11.json')
         $resume = Start-Process -FilePath $probeExe -WindowStyle Hidden -Wait -PassThru -ArgumentList '--headless --log-file resume.log --quit-after 60 -- --check-restore' -WorkingDirectory $probe.FullName
         Copy-Item -LiteralPath (Join-Path $probe.FullName 'resume.log') -Destination 'build/release-restore.log'
         if ($resume.ExitCode -ne 0 -or (Select-String -LiteralPath build/release-restore.log -Pattern 'SCRIPT ERROR|^ERROR:|Parse Error' -Quiet) -or
-            -not (Select-String -LiteralPath build/release-restore.log -Pattern 'RESTORED stage=9 panel=workshop level=11' -Quiet)) { throw 'Release restore check failed.' }
+            -not (Select-String -LiteralPath build/release-restore.log -Pattern 'RESTORED stage=9 panel=cold_open level=11' -Quiet)) { throw 'Release restore check failed.' }
     } finally {
         if (Test-Path -LiteralPath $probeExe) { Remove-Item -LiteralPath $probeExe }
     }

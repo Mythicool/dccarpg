@@ -2,11 +2,11 @@ extends "res://tools/training-test.gd"
 # Use the production R, J, E and Esc paths. No release file is used as a fixture.
 var local_dir:String
 var v8:String
-var v9:String
+var v11:String
 
 func scratch_game():
 	g=game()
-	g.SAVE=v9
+	g.SAVE=v11
 
 func save_fixture(bytes:PackedByteArray):
 	var stream=FileAccess.open(v8,FileAccess.WRITE)
@@ -14,11 +14,11 @@ func save_fixture(bytes:PackedByteArray):
 	stream.close()
 
 func reload_scratch():
-	var state=JSON.parse_string(FileAccess.get_file_as_string(v9))
+	var state=JSON.parse_string(FileAccess.get_file_as_string(v11))
 	g.queue_free()
 	await process_frame
 	scratch_game()
-	check("Portable v9 checkpoint passes boot validation",g.valid_save(state))
+	check("Portable v11 checkpoint passes boot validation",g.valid_save(state))
 	g.clear_units()
 	g.retry_data=state
 	g.restore()
@@ -31,7 +31,7 @@ func run():
 	local_dir=ProjectSettings.globalize_path("res://tools/temp/flight-input-%d-%d"%[OS.get_process_id(),Time.get_ticks_usec()])
 	DirAccess.make_dir_recursive_absolute(local_dir)
 	v8=local_dir.path_join("first_floor_v8.json")
-	v9=local_dir.path_join("first_floor_v9.json")
+	v11=local_dir.path_join("first_floor_v11.json")
 	var source=FileAccess.get_file_as_bytes("res://tools/temp/piper-test-checks.json")
 	if source.is_empty():
 		push_error("Run piper-test.gd first to generate the v8 visitor fixture.")
@@ -102,7 +102,7 @@ func run():
 	await process_frame
 	# A separate folder keeps the imported fixture immutable for the whole test.
 	v8=local_dir.path_join("empty/first_floor_v8.json")
-	v9=local_dir.path_join("empty/first_floor_v9.json")
+	v11=local_dir.path_join("empty/first_floor_v11.json")
 	DirAccess.make_dir_recursive_absolute(v8.get_base_dir())
 	fixture.second.bottles=0
 	var empty_bytes=JSON.stringify(fixture).to_utf8_buffer()

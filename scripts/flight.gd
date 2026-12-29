@@ -33,6 +33,8 @@ var g
 var a:
 	get: return g.second.road.raid
 var world
+const Escape=preload("res://scripts/escape.gd")
+var escape=Escape.new()
 var active:=false
 var step:=MEET
 var age:=0.
@@ -80,13 +82,21 @@ static func valid_state(data)->bool:
 	for key in ["empties","fog","reserve","tickets","weights"]:
 		if typeof(items.get(key)) not in [TYPE_INT,TYPE_FLOAT] or items[key]<0 or items[key]!=int(items[key]): return false
 	if items.fog!=int(stage<=PANIC) or items.tickets!=(2 if stage>BOXES else 0): return false
+	if data.has("escape"):
+		return stage==END and data.cleared==5 and Escape.valid(data.escape,Vector2(data.x,data.z),items.weights)
 	return F.region(Vector2(data.x,data.z)) in [50,51,52,53,54,55,56]
 
 func save()->Dictionary:
 	assert(step in STABLE)
-	return {"step":step,"x":g.p.x,"z":g.p.y,"cleared":cleared,"nose":nose,
+	var state={"step":step,"x":g.p.x,"z":g.p.y,"cleared":cleared,"nose":nose,
 		"cooldown":cooldown,"shell":shell,"inventory":inventory.duplicate(true),
 		"throws":throws,"stomps":stomps,"hits":hits,"anchor":[anchor.x,anchor.y],"focus":g.focus}
+	if escape.active:
+		state.escape=escape.save()
+		if escape.state>=escape.RADIO:
+			state.x=escape.landing.x
+			state.z=escape.landing.y
+	return state
 
 func begin(game,data:Dictionary={}):
 	g=game
@@ -132,7 +142,8 @@ func begin(game,data:Dictionary={}):
 	if step>=REST: front=1061.8
 	a.water.visible=talking()
 	world.draw_at(self)
-	if step==END: g.panel("workshop")
+	if data.has("escape"): escape.begin(self,data.escape)
+	elif step==END: g.panel("workshop")
 	if data.is_empty(): g.checkpoint()
 
 func change(next:int):
@@ -149,16 +160,19 @@ func change(next:int):
 	world.draw_at(self)
 
 func talking()->bool: return active and step==MEET
-func locked()->bool: return step in [MEET,HOLD,FLIP,WAVE]
-func busy()->bool: return step in [MEET,HOLD,FLIP,WAVE]
+func locked()->bool: return escape.locked() if escape.active else step in [MEET,HOLD,FLIP,WAVE]
+func busy()->bool: return escape.busy() if escape.active else step in [MEET,HOLD,FLIP,WAVE]
 func chapter()->String:
+	if escape.next.active: return "CH. 41     GOODBYE, MEADOW LARK"
+	if escape.active: return "CH. 40     THE BOMB CHICKEN"
 	if step<=SPILL: return "CH. 36     ZEV THE AGENT"
 	if step<=ALARM: return "CH. 37     THE GRUB SWARM"
 	if step<=REST: return "CH. 38     RAGE ELEMENTAL"
 	return "CH. 39     TRAPPED!"
 
-func task()->String: return TASKS[step]
+func task()->String: return escape.task() if escape.active else TASKS[step]
 func hint()->String:
+	if escape.active: return escape.hint()
 	match step:
 		DOOR: return "The map changed color. Go west."
 		SPILL: return "The guild is still safe."
@@ -200,6 +214,7 @@ func advance(skip:=false):
 	change(DOOR)
 
 func goal()->Vector2:
+	if escape.active: return escape.goal()
 	match step:
 		MEET: return a.WATER
 		DOOR,SPILL,CALL: return DOORWAY
@@ -217,10 +232,14 @@ func goal()->Vector2:
 		_: return TOOLS
 
 func prompt()->String:
+	if escape.active: return escape.prompt()
 	if not ACT.has(step) or g.p.distance_to(goal())>1.92: return ""
 	return ACT[step]
 
 func interact():
+	if escape.active:
+		escape.interact()
+		return
 	if prompt()=="": return
 	if step in PAGES:
 		g.panel(PAGES[step])
@@ -270,6 +289,11 @@ func interact():
 
 func panel_action(page:String,which:int):
 	g.paused=""
+	if escape.active:
+		if which<0: return
+		if escape.next.active: escape.next.advance(page)
+		elif page=="stairs_clear" and escape.state==escape.END: escape.next.begin(escape)
+		return
 	if which<0 or PAGES.get(step,"")!=page: return
 	match step:
 		SPILL: change(CALL)
@@ -297,8 +321,12 @@ func panel_action(page:String,which:int):
 			g.queue_log("RULE CHANGE","All safe rooms close one hour before floor collapse.")
 			change(WINDOW)
 		MAP: change(PREP)
+		END: escape.begin(self)
 
 func signal_party():
+	if escape.active:
+		escape.signal_party()
+		return
 	if step==CALL:
 		g.queue_log("BRANDON","Rerouted Meadow Lark to the stairwell. Corpses feed more scavengers.")
 		change(CLEAR)
@@ -311,6 +339,7 @@ func signal_party():
 		change(SPRINT)
 
 func route(pos:Vector2,dest:Vector2)->Vector2:
+	if escape.active: return escape.route(pos,dest)
 	if step==CARRY and dest.x>=1061.:
 		if pos.x<1060.4: return Vector2(1060.58,95.87)
 		return GAP
@@ -330,6 +359,7 @@ func route(pos:Vector2,dest:Vector2)->Vector2:
 	return F.route(pos,dest) if F.region(dest)>=0 else dest
 
 func limit(pos:Vector2)->Vector2:
+	if escape.active: return escape.limit(pos)
 	if step<CLEAR:
 		pos.x=maxf(pos.x,987.46)
 		if absf(pos.x-997.)<3.: pos.y=maxf(pos.y,65.22)
@@ -366,6 +396,7 @@ func limit(pos:Vector2)->Vector2:
 	return pos
 
 func blocked(slot:int)->bool:
+	if escape.active: return escape.blocked(slot)
 	match slot:
 		0: return step not in [CLEAR,ESCORT] or cleared>=5
 		1: return (step!=RETURN and (step not in [CLEAR,ESCORT] or cleared>=5 or a.full<=1)) or flying>0.
@@ -375,6 +406,7 @@ func blocked(slot:int)->bool:
 	return false
 
 func click(pos:Vector2)->bool:
+	if escape.active: return escape.click(pos)
 	if step in [CLEAR,ESCORT] and cleared<5 and pos.distance_to(goal())<2.8 and g.p.distance_to(goal())<3.1:
 		g.cast(0)
 		return true
@@ -384,6 +416,7 @@ func click(pos:Vector2)->bool:
 	return false
 
 func action(slot:int)->bool:
+	if escape.active: return escape.action(slot)
 	if blocked(slot): return true
 	if slot>=3: return false
 	if slot==2 and step in [SPRINT,CAST]:
@@ -505,6 +538,9 @@ func tick(dt):
 	pulse=maxf(0.,pulse-2.4*dt)
 	shell=maxf(0.,shell-dt)
 	cooldown=maxf(0.,cooldown-dt)
+	if escape.active:
+		escape.tick(dt)
+		return
 	if step==MEET:
 		g.face=g.p.direction_to(a.WATER)
 		return
@@ -584,6 +620,9 @@ func lift()->float:
 	return 4.25*clampf(pow(age/.76,2.) if age<.76 else 1.-pow(maxf(age-1.07,0.)/.98,2.),0.,1.)
 
 func pose():
+	if escape.active:
+		escape.pose()
+		return
 	g.sign_ring.scale=Vector3.ONE
 	if step==FLIP:
 		# Rise under constant acceleration, hit the top of the bounded field,
@@ -598,6 +637,7 @@ func pose():
 		g.goal_light.hide()
 
 func bias()->Vector2:
+	if escape.active: return escape.bias()
 	if step==MEET: return a.WATER-g.p
 	if step==WAVE: return Vector2(-6.1,0.)
 	if step in [SPRINT,CAST]: return Vector2(1.35,0.)

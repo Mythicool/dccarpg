@@ -182,7 +182,7 @@ func minimap():
 		# The speed-dependent fog circle can graze a room corner. At screen
 		# precision the clipped triangle then collapses into a point or line.
 		if Geometry2D.triangulate_polygon(poly).is_empty(): continue
-		var color=Color("225b4a") if i in [2,31,41,51,56] else (Color("55493b") if i in g.discovered else Color("29272a"))
+		var color=Color("225b4a") if i in [2,31,41,51,56,62,63] else (Color("55493b") if i in g.discovered else Color("29272a"))
 		if g.second.road.raid.flight.active and i in [50,52,53,54]: color=Color("883640") if g.second.road.raid.flight.step<=g.second.road.raid.flight.ESCORT else Color("414058")
 		draw_colored_polygon(poly,color)
 		poly.append(poly[0])
@@ -215,7 +215,22 @@ func minimap():
 			var q=map_pos(f.World.BEDS[i])
 			if q.length()<85:
 				for j in 14: diamond(o+q+Vector2.from_angle(2.4*j)*(j*.8),2.4,ORANGE)
-		if f.step>=f.PANIC: diamond(o+map_pos(Vector2(f.front,95)).limit_length(86),7,VIOLET)
+		if f.escape.active:
+			var e=f.escape
+			if e.next.active and e.next.fighting():
+				var mark=map_pos(e.next.enemy)
+				if mark.length()<88: diamond(o+mark,5,ORANGE)
+			if e.visible_threat(): diamond(o+map_pos(e.surge).limit_length(86),7,VIOLET)
+			if map_pos(e.HOLE).length()<87:
+				draw_arc(o+map_pos(e.HOLE),14.,0.,TAU,24,RICH,2.5,true)
+			if e.mounted():
+				for bank in e.BANDS:
+					var q=map_pos(bank)
+					if q.length()<84: line(o+q+Vector2(6,-9),o+q+Vector2(-6,9),ORANGE,7.)
+				for nest in e.road.clutch:
+					var q=map_pos(Vector2(nest.position.x,nest.position.z))
+					if q.length()<86: diamond(o+q,3,ORANGE)
+		elif f.step>=f.PANIC: diamond(o+map_pos(Vector2(f.front,95)).limit_length(86),7,VIOLET)
 		if f.step>=f.WINDOW:
 			mid(1463,343,"Safe rooms close in",17,ORANGE,BOLD)
 			mid(1463,365,F.clock_string(g.remaining-3600.),20,WHITE,BOLD)
@@ -298,7 +313,11 @@ func bar():
 		if scouting and i==0 and g.second.road.sling():
 			box(r.position.x+4,r.position.y+4,60,50,Color("38201c"))
 			mid(r.get_center().x,831,"SLING",19,RICH,BOLD)
-		if scouting and i==1 and not g.second.road.blocked(i): mid(r.get_center().x,831,"JUG",19,WHITE,BOLD)
+		var run=g.second.road.raid.flight.escape
+		if run.active and not run.next.active and i<4 and not run.blocked(i):
+			box(r.position.x+4,r.position.y+4,60,50,Color("463021"))
+			mid(r.get_center().x,831,["PUSH","BOMB","OIL" if run.state==run.OIL else "BOLA","BAIL"][i],18,RICH,BOLD)
+		elif scouting and i==1 and not g.second.road.blocked(i): mid(r.get_center().x,831,"JUG",19,WHITE,BOLD)
 		if scouting and i==2:
 			var flight=g.second.road.raid.flight
 			if flight.active and flight.step in [flight.SPRINT,flight.CAST]:
@@ -308,7 +327,7 @@ func bar():
 			diamond(r.end-Vector2(5,59),12,BLACK)
 			mid(r.end.x-5,808,str(g.boxes),17,RICH,BOLD)
 		frame(Rect2(r.get_center().x-21,850,42,22),Color("151313"),BRASS,4)
-		mid(r.get_center().x,867,"1" if g.riding and i==1 else "V" if g.riding and g.stage==6 and i==0 else KEYS[i],15,WHITE,BOLD)
+		mid(r.get_center().x,867,"F" if run.active and i==0 else "1" if (g.riding or run.active) and i==1 else "V" if g.riding and g.stage==6 and i==0 else KEYS[i],15,WHITE,BOLD)
 		if over:
 			frame(Rect2(555,676,490,78),Color(.035,.033,.032,.97),GOLD)
 			var tip=HELP[i]
@@ -329,6 +348,12 @@ func bar():
 						tip="Cast near the door. Lasts 20 seconds. Recharges in 30 hours."
 					if i==4 and f.blocked(4): tip="Reserve the last potion for the rescue."
 					elif i<4 and f.blocked(i): tip="Unavailable during this objective."
+					if f.escape.next.active and i<5:
+						label=["Punch","Explosives","Stomp","Roll","Healing potion"][i]
+						tip="Unavailable here." if f.blocked(i) else ["Hold F within reach of a rider or dingo.","","","Roll clear before the charge lands.","Recover half your health."][i]
+					elif f.escape.active and i<5:
+						label=["Throttle","Bomb Chicken","Chain bola or oil","Jump clear","Healing potion"][i]
+						tip="Unavailable during this objective." if f.blocked(i) else f.escape.hint() if i<4 else "Recover half your health."
 			if g.stage==0 and i==1: tip="Rory hands over the explosives after the trade."
 			if g.stage==7 and g.training.in_gym() and i==1: tip="No clean angle for explosives in the gym."
 			if g.stage==8 and i<5 and g.borough.blocked(i): tip="Unavailable here. Follow the objective at the left."
@@ -436,6 +461,7 @@ func _draw():
 	else:
 		var regions=["The Main Artery","West Passage","Safe Room","Goblin Territory","Goblin Workshop","North Passage","Stairwell","Outer Gallery","Amber Walk","The Drains","Inner Gallery","West Culvert","The Rat Run","East Main","South Conduits","Restroom","East Gallery","Chilly Goat Crossing","Last Approach","T-Junction","The Warning","Meadow Lark Camp"]
 		var zone=F.region(g.p)
+		if flight.escape.active and flight.escape.state==flight.escape.FALL: zone=60
 		var region=g.second.NAMES[zone-36] if zone>=36 else ["Moving Walls","The Speedbump","The Ramp","After Hours"][zone-32] if zone>=32 else g.training.REGIONS[zone-22] if zone>=22 else regions[maxi(0,zone)]
 		if g.stage==6 and g.east.step==g.east.WATCH and g.p.y>83: region="The Drawbridge"
 		mid(800,50,region,27,EMERALD if g.safe else WHITE,SERIF)
@@ -544,7 +570,84 @@ func _draw():
 	if g.muted: mid(1514,861,"M   Muted",19,DIM,BOLD)
 	if g.paused!="": overlay()
 
+func farewell_hud(c):
+	var label=""
+	var ratio=0.
+	var tone=EMERALD
+	if c.fighting():
+		var at=g.screen(c.enemy,2.42 if c.mounted else 1.63)
+		var hp=c.health/(72. if c.mounted else 60.)
+		if Rect2(128,152,1344,576).has_point(at):
+			mid(at.x,at.y-11,"Kobold Rider" if c.mounted else "Danger Dingo",19,WHITE,BOLD)
+			strip(at.x-56,at.y,112,6,hp,Color("e34937"))
+		shortcut(792,"C","Magic Missile","%d MP"%int(g.second.mana),VIOLET)
+		if c.wind>0.:
+			label="LANCE    /    %.1f s"%c.wind if c.mounted else "LUNGE    /    %.1f s"%c.wind
+			ratio=c.wind/c.anticipation()
+			tone=ORANGE
+	elif c.state in [c.FIRST,c.ASH] and g.p.x>=1310.:
+		label="CLEARING THE PATH     /     %d MIN"%int(30.*(c.state+(1.-c.burning/1.65 if c.burning>0. else 0.)))
+		ratio=(c.state+(1.-c.burning/1.65 if c.burning>0. else 0.))*.5
+		tone=ORANGE
+	elif c.state in [c.MEET,c.BARRY,c.LEAVE]:
+		label="MEADOW LARK    /    36 RESIDENTS"
+		ratio=c.age/3. if c.state==c.MEET else 1.-c.age/4.8 if c.state==c.LEAVE else 1.
+	elif c.state==c.BENEFITS and c.age<2.45:
+		label="DONUT     /     RACIAL BENEFITS"
+		tone=VIOLET
+		ratio=1.-c.age/2.45
+	elif c.state in [c.TOAST,c.SHARE]:
+		label="MANA TOAST    /    %d OF 2 STORED"%c.loot.toast
+		ratio=c.loot.toast*.5
+		tone=VIOLET
+	elif c.transit>0.:
+		box(0,0,1600,900,Color(.3,.64,.82,smoothstep(1.3,.02,c.transit)*.6))
+	if label!="":
+		frame(Rect2(23,298,371,72),Color(.03,.025,.04,.94),tone)
+		txt(Vector2(48,329),label,18,WHITE,BOLD)
+		strip(48,346,320,8,clampf(ratio,0.,1.),tone)
+
+func escape_hud(e):
+	if e.next.active:
+		farewell_hud(e.next)
+		return
+	var label=""
+	var ratio=0.
+	var color=VIOLET
+	if e.state==e.WATCH:
+		label="DOOR TEST     /     %.1f s"%e.age
+		ratio=e.age/e.RETURN_TIME
+	elif e.mounted():
+		label="BOILER    %d%%      /      %d m TO DROP"%[int(e.heat*100.),maxi(0,ceili(e.HOLE.x-g.p.x))]
+		color=ORANGE if e.heat>=.75 else EMERALD
+		ratio=e.heat
+		frame(Rect2(23,375,371,44),BLACK,BRASS)
+		var steer="W / S    Steer       •       Gap %d m"%ceili(e.gap) if e.state<e.BREACH else "Ruptured   •   Don’t slow down"
+		txt(Vector2(49,403),steer,19,WHITE,BOLD)
+	elif e.state==e.LURE:
+		label="ELEMENTAL     /     %.1f s"%maxf(0.,7.-e.age)
+		ratio=1.-e.age/7.
+	elif e.state in [e.CAST,e.FUSE]:
+		label="PUDDLE JUMPER     /     %.1f s"%e.delay
+		ratio=e.delay/e.DELAY
+		if e.state==e.CAST:
+			mid(800,648,"1    PLACE BOMB     /     %.1f s"%maxf(0.,e.delay-3.),21,ORANGE,BOLD)
+	if label!="":
+		frame(Rect2(23,298,371,72),Color(.03,.025,.04,.94),color)
+		txt(Vector2(48,329),label,18,WHITE,BOLD)
+		strip(48,346,320,8,clampf(ratio,0.,1.),color)
+	if e.state in [e.SPARK,e.LURE,e.RADIO]:
+		shortcut(792,"C","Magic Missile" if e.state==e.SPARK else "Contact Brandon" if e.state==e.RADIO else "Puddle Jumper","%d MP"%int(g.second.mana),VIOLET)
+	if e.mounted() and e.state not in [e.BROOD,e.GRAVITY] and not (e.state==e.BOLA and e.blocked(2)):
+		var hint=e.hint()
+		var w=BOLD.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,23).x+52
+		frame(Rect2(800-w/2.,676,w,48),Color(.04,.03,.025,.92),GOLD)
+		mid(800,708,hint,23,RICH,BOLD)
+
 func evacuation_hud(f):
+	if f.escape.active:
+		escape_hud(f.escape)
+		return
 	if f.step in [f.CALL,f.PANIC]:
 		shortcut(792,"C","Message Brandon" if f.step==f.CALL else "Confusing Fog","Ready",VIOLET)
 	if f.step in [f.CLEAR,f.ESCORT] and f.cleared<5:
@@ -586,6 +689,15 @@ func ledger(f):
 		["SUPPLIES","Healing potions ×%d    •    Fog ×%d    •    Dingo pelts ×%d"%[g.bottles+inv.reserve,inv.fog,g.second.pelt]],
 		["SALVAGE","Alchemy table   •   Neighborhood map   •   Weights "+("deployed" if inv.weights else "packed")],
 		["SCRATCH TICKETS","Dungeon Gold Rush    /    Fireball or Custard?" if inv.tickets else "None"]]
+	if f.escape.active:
+		var e=f.escape
+		if e.next.active:
+			var kit=e.next.loot
+			rows[1]=["DONUT","Mana Toast ×%d"%kit.toast+("     •     Spike Module     •     Alarm Module" if kit.spike else "     •     Magic Missile     •     Second Chance 4")]
+			rows[6]=["WORKBENCH","Gorgon Marital Aid" if kit.tool else "Chopper lost     •     Two bomb awards pending"]
+			if kit.table: rows[6][1]+="   •   Sapper’s Table   •   Proximity Triggers ×10"
+		elif e.lost_bike(): rows[6]=["SALVAGE","Chopper and trailer lost   •   %d achievements"%e.achievement_count]
+		elif e.state>=e.READY: rows[6]=["BOMB CHICKEN","%d on the ramp   •   Last bomb in inventory   •   No sidecar"%(3-e.spent())]
 	for i in rows.size():
 		var y=307+i*46
 		if i%2==0: box(406,y-26,790,42,Color(.17,.15,.15,.63))
@@ -724,14 +836,14 @@ func overlay():
 		decor(800,274,430)
 		portrait(Vector2(726,369),64,carl_portrait,CARL_REGION)
 		portrait(Vector2(874,369),64,donut_portrait,DONUT_REGION)
-		mid(800,488,"From the troglodyte warrens to Big Shot Chicken",24,WHITE)
-		mid(800,525,"Chapters 23–39    •    Chapter 23 uses a completed v3 camp save when available.",20,DIM)
+		mid(800,488,"From the warrens to the goodbye at the stairs",24,WHITE)
+		mid(800,525,"Chapters 23–41    •    Chapter 23 uses a completed v3 camp save when available.",20,DIM)
 		if FileAccess.file_exists(g.previous()):
 			btn(618,598,"Chapter 23    [ E ]",5,334,true)
 			btn(982,598,"Resume previous save    [ R ]",8,334)
 		else: btn(800,598,"Chapter 23     /     Troglodytes     [ E ]",5,455,true)
-		for i in 7:
-			btn(452+116*i,693,["15   Esc","20   N","26   G","30   L","32   U","33   P","36   J"][i],[-1,4,7,9,10,11,12][i],104,i==6)
+		for i in 9:
+			btn(444+89*i,693,["15  Esc","20  N","26  G","30  L","32  U","33  P","36  J","40  K","41  H"][i],[-1,4,7,9,10,11,12,13,14][i],82,i==8)
 		return
 	if g.stage==7 and page in g.training.PAGES:
 		training_page(page)
@@ -851,6 +963,18 @@ func overlay():
 							rows[3]=["C","Contact Brandon or use Confusing Fog."]
 							rows[4]=["2    /    E","Raise Protective Shell by the narrow door."]
 							rows[5]=["SPACE    /    Q","Evade a strike or use a spare healing potion."]
+							if g.second.road.raid.flight.escape.next.active:
+								rows[1]=["E","Run the clear stretch or use the marked object."]
+								rows[2]=["HOLD F","Punch the rider first, then the dingo."]
+								rows[3]=["C","Magic Missile costs three mana. Get within range."]
+								rows[4]=["SPACE    /    Q","Roll clear of the red circle or drink a potion."]
+								rows[5]=["I    /    V","Inspect the ledger or switch to equipment."]
+							elif g.second.road.raid.flight.escape.active:
+								rows[1]=["W   /   S","Steer across the hall. Click to aim for a lane."]
+								rows[2]=["1","Release a bomb, fire the remote or place the last one."]
+								rows[3]=["2","Throw the chain, then oil the stairwell approach."]
+								rows[4]=["C","Light the fuse, start the jump or radio Brandon."]
+								rows[5]=["F   /   SPACE","Push through the breach. Jump clear at the stairs."]
 			for i in rows.size():
 				txt(Vector2(445,301+38*i),rows[i][0],20,RICH,BOLD)
 				txt(Vector2(700,301+38*i),rows[i][1],22,WHITE)
@@ -1009,5 +1133,9 @@ func training_page(page:String):
 		var label={"glass":"Enter together","rescue":"Help her up","boxes":"Equip the bracer","ready":"Chapter 26","bump":"Run","return":"Chapter 30    /    Floor Two","forward":"Chapter 32    /    Scout","guards":"Hold position"}.get(page,"Continue")
 		if page=="guards": label="Chapter 33    /    Ambush"
 		if page=="visitor": label="Chapter 36    /    Zev"
-		if page=="workshop": label="Return to the restaurant"
+		if page=="workshop": label="Chapter 40    /    Ride"
+		if page=="stairs_clear": label="Chapter 41    /    Return"
+		if page=="mechanic41": label="Open silver"
+		if page=="sapper41": label="Open both"
+		if page=="cold_open": label="Stay in the trailer"
 		btn(800,694,label+"     [ E ]",0,320,true)

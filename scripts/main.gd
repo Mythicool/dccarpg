@@ -10,7 +10,7 @@ const GREEN = Color("81f5ae")
 const GOLD = Color("ffce79")
 const RED = Color("ff6147")
 const BIKE_SPOT = Vector2(15.1,0)
-var SAVE = OS.get_executable_path().get_base_dir().path_join("first_floor_v9.json") if OS.has_feature("template") else ProjectSettings.globalize_path("res://build/first_floor_v9.json")
+var SAVE = OS.get_executable_path().get_base_dir().path_join("first_floor_v11.json") if OS.has_feature("template") else ProjectSettings.globalize_path("res://build/first_floor_v11.json")
 var east=preload("res://scripts/east.gd").new()
 var training=preload("res://scripts/training.gd").new()
 var borough=preload("res://scripts/borough.gd").new()
@@ -195,7 +195,10 @@ func _ready():
 
 func valid_save(value)->bool:
 	if not value is Dictionary or not value.has_all(["level","xp","opened","boxes","kills","torches","scrap","mod","remaining","log"]): return false
-	if not value.get("stage",0) in [1.,2.,3.,4.,5.,6.,7.,8.,9.]: return false
+	# Check both the integer checkpoint and JSON's floating-point representation.
+	var saved_stage=value.get("stage",0)
+	if typeof(saved_stage) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(saved_stage): return false
+	if saved_stage<1 or saved_stage>9 or int(saved_stage)!=saved_stage: return false
 	var sections={6:"east",7:"training",8:"borough",9:"second"}
 	var section=sections.get(int(value.stage),"")
 	if section=="second" and value.get(section) is Dictionary:
@@ -400,6 +403,8 @@ func prompt() -> String:
 
 func interaction():
 	if paused!="" or dead>0: return
+	var farewell=second.road.raid.flight.escape.next
+	if farewell.active and farewell.locked(): return
 	if prompt()=="":
 		notice("OUT OF REACH","Move closer to the gold marker.",GOLD,1.45)
 		return
@@ -564,6 +569,10 @@ func start_bonus():
 # Optional jump for a new v3 run. Start with one cookie, one set of rewards
 # and a representative supply loadout. No imported kills or fabricated combat XP.
 func previous()->String:
+	var stairs=SAVE.get_base_dir().path_join("first_floor_v10.json")
+	if FileAccess.file_exists(stairs): return stairs
+	var diner=SAVE.get_base_dir().path_join("first_floor_v9.json")
+	if FileAccess.file_exists(diner): return diner
 	var guild=SAVE.get_base_dir().path_join("first_floor_v8.json")
 	if FileAccess.file_exists(guild): return guild
 	var market=SAVE.get_base_dir().path_join("first_floor_v7.json")
@@ -622,7 +631,7 @@ func chapter_select(chapter:=20):
 	d=p+Vector2(1,0)
 	tpos=p
 	cam.position=F.world(p,.52)+Vector3(8,16,13)
-	if chapter in [30,32,33,36]:
+	if chapter in [30,32,33,36,40,41]:
 		coal-=2
 		level=10
 		hp=205.
@@ -641,7 +650,39 @@ func chapter_select(chapter:=20):
 			queue_log("CHAPTER SELECT    /    32","The shelter is safe. Carl has Pugilism 10. Donut learned Second Chance.")
 			second.common(self,true)
 			second.pelt=2
-			if chapter==36:
+			if chapter==41:
+				level=11
+				maximum=220.
+				hp=maximum
+				opened=15
+				bottles=1
+				remaining=410175.
+				second.mana=14.
+				logbook.clear()
+				queue_log("CHAPTER SELECT    /    41","Brandon has the signal. Two achievements pending, both tickets unscratched.")
+				second.road.begin(self,second,{"step":second.road.END,"count":5,"hits":3,"spent":3,
+					"raid":{"step":second.road.raid.VISIT,"full":53,"material":1,"gold":50,"armor":1,"jump":17988.,
+					"flight":{"step":second.road.raid.flight.END,"x":1198.95,"z":95.,"cleared":5,"cooldown":100297.,
+					"shell":0.,"anchor":[1057.,95.7],"inventory":{"empties":80,"tickets":2,"reserve":0,"weights":0,"fog":0},
+					"escape":{"state":second.road.raid.flight.escape.END,"hits":0,"gap":21.,"heat":.91,"achievements":2}}}})
+				checkpoint()
+			elif chapter==40:
+				level=11
+				maximum=220.
+				hp=maximum
+				opened=15
+				boxes=0
+				bottles=1
+				remaining=417588.
+				second.mana=26.
+				logbook.clear()
+				queue_log("CHAPTER SELECT    /    40","The survivors are in Big Shot Chicken. Both scratch tickets are unplayed.")
+				second.road.begin(self,second,{"step":second.road.END,"count":5,"hits":3,"spent":3,
+					"raid":{"step":second.road.raid.VISIT,"full":54,"material":1,"gold":50,"armor":1,
+					"flight":{"step":second.road.raid.flight.END,"x":1081.,"z":97.,"cleared":5,"cooldown":107710.,
+					"shell":0.,"anchor":[1057.,95.7],"inventory":{"empties":80,"tickets":2,"reserve":0,"weights":1,"fog":0}}}})
+				checkpoint()
+			elif chapter==36:
 				level=11
 				maximum=220
 				hp=maximum
@@ -768,6 +809,8 @@ func _input(ev:InputEvent):
 			elif ev.keycode==KEY_L and paused in ["pause","start"] and stage==0: menu_action(9)
 			elif ev.keycode==KEY_U and paused in ["pause","start"] and stage==0: menu_action(10)
 			elif ev.keycode==KEY_P and paused in ["pause","start"] and stage==0: menu_action(11)
+			elif ev.keycode==KEY_K and paused in ["pause","start"] and stage==0: menu_action(13)
+			elif ev.keycode==KEY_H and paused in ["pause","start"] and stage==0: menu_action(14)
 			elif ev.keycode==KEY_J and paused in ["pause","start"] and stage==0: menu_action(12)
 			elif ev.keycode==KEY_R and paused=="start" and FileAccess.file_exists(previous()): menu_action(8)
 			elif ev.keycode in [KEY_1,KEY_2] and paused=="show": menu_action(ev.keycode-KEY_1+1)
@@ -856,8 +899,8 @@ func menu_action(which:int):
 	if flight.active and paused in flight.Story.PAGES:
 		flight.panel_action(paused,which)
 		return
-	if which==12 and paused in ["start","pause"] and stage==0:
-		chapter_select(36)
+	if which in [12,13,14] and paused in ["start","pause"] and stage==0:
+		chapter_select([36,40,41][which-12])
 		return
 	if second.road.raid.active and paused in second.road.raid.PAGES:
 		second.road.raid.panel_action(paused,which)
@@ -1446,7 +1489,9 @@ func move_player(dt:float):
 	if stage==7: p=training.limit(p,old)
 	if stage==8: p=borough.limit(p,old)
 	if stage==9:
-		p=old if second.road.raid.active and second.road.raid.locked() else second.limit(p)
+		var candidate=p
+		if second.road.raid.flight.active: p=old
+		p=old if second.road.raid.active and second.road.raid.locked() else second.limit(candidate)
 	if stage==2: p.x=minf(10.,p.x)
 	if (stage==4 and not raptor.visible) or stage==3: p.x=minf(-73.38,p.x)
 	p.y=maxf(p.y,-26.1)
@@ -1463,7 +1508,7 @@ func move_player(dt:float):
 	var zone=F.region(p)
 	if not zone in discovered: discovered.append(zone)
 	safe=zone==2 or (stage==7 and training.resting()) or (stage==8 and borough.resting()) or (stage==9 and second.step>=second.POST and second.step<second.SCOUT)
-	if second.road.raid.active and zone in [51,56]: safe=true
+	if second.road.raid.active and zone in [51,56,62,63]: safe=true
 	if safe and last_zone!=2 and stage<6:
 		if stage==2 and district.section==3:
 			stage=3
@@ -1577,7 +1622,9 @@ func _process(delta):
 	pose_all(dt)
 	tpos=tpos.lerp(p,1.-exp(-dt*9.5))
 	shake=move_toward(shake,0.,dt*1.28)
-	cam.size=lerpf(cam.size,camera_size+(1.4 if arena else training.zoom() if stage==7 else 0.),1.-exp(-dt*6.))
+	var escape=second.road.raid.flight.escape
+	var framing=maxf(17.8,camera_size) if escape.active and escape.wide() else camera_size
+	cam.size=lerpf(cam.size,framing+(1.4 if arena else training.zoom() if stage==7 else 0.),1.-exp(-dt*6.))
 	var bias=Vector2(0,-clampf(p.y+1.,0.,1.65)) if F.region(p)==0 else Vector2.ZERO
 	if stage==6 and p.y>85.: bias.y=clampf((p.y-85.)*.29,0.,3.2)
 	if stage==6 and riding: bias=face*minf(1.8,drive*.18)

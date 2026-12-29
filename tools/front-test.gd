@@ -51,5 +51,17 @@ func run():
 	check("Chapter 36 button opens visitor",g.paused=="visitor" and g.second.road.raid.armor==1)
 	g.queue_free()
 	await process_frame
+	g=game()
+	g.panel("start")
+	if visual:
+		await capture("FortyMenu")
+		click_chapter(13)
+	else: key(KEY_K)
+	var f=g.second.road.raid.flight
+	check("Chapter 40 starts at the workshop",g.paused=="workshop" and f.inventory.weights==1 and f.inventory.tickets==2)
+	key(KEY_E)
+	check("Workshop hands control to the door test",g.paused=="" and f.escape.active and g.goal()==f.escape.DOOR)
+	g.queue_free()
+	await process_frame
 	print("RESULT ",count," tests, ",failures," failures")
 	quit(1 if failures else 0)

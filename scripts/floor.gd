@@ -23,7 +23,11 @@ const ROOMS = [
 	Rect2(927,78,7,4),Rect2(917,58,28,20),Rect2(945,65,42,6),Rect2(987,58,20,20),
 	# Service spur, train yard, boundary passage and the disguised refuge.
 	Rect2(959,71,8,19),Rect2(959,90,40,10),Rect2(999,90,62,10),
-	Rect2(1061,94,2,2),Rect2(1063,87,24,16)
+	Rect2(1061,94,2,2),Rect2(1063,87,24,16),
+	# The long straight and the exposed landing at the foot of the run.
+	Rect2(1120,89,80,12),Rect2(1200,89,80,12),Rect2(1280,89,58,12),Rect2(1338,82,36,26),
+	# Past the lip, through the kobold patrols, then a separate rented trailer.
+	Rect2(1374,90,36,10),Rect2(1410,88,18,14),Rect2(1450,88,18,14)
 ]
 const TRAIN_BENDS=[Vector2(300,56),Vector2(300,93),Vector2(360,93),Vector2(367,93)]
 const BENDS=[Vector2(108,0),Vector2(108,56),Vector2(195,56)]
